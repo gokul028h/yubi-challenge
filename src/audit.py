@@ -6,6 +6,12 @@ from pathlib import Path
 POLICY_PATH = Path(__file__).resolve().parents[1] / "policy.json"
 
 
+class IncompleteEvidence(ValueError):
+    def __init__(self, reason, findings):
+        super().__init__(reason)
+        self.findings = findings
+
+
 def unique_fields(pairs):
     value = dict(pairs)
     if len(value) != len(pairs):
@@ -33,7 +39,9 @@ class Monitor:
     def __init__(self, path=POLICY_PATH):
         self.policy = json.loads(Path(path).read_text(encoding="utf8"), object_pairs_hook=unique_fields)
         self.validate_policy()
-        code = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+        sources = {p.name: p.read_text(encoding='utf-8-sig').replace('\r\n', '\n')
+                   for p in sorted(Path(__file__).parent.glob('*.py'))}
+        code = hashlib.sha256(canonical(sources).encode()).hexdigest()
         self.version = hashlib.sha256(canonical({'policy': self.policy, 'engine': code}).encode()).hexdigest()
         self.events = set(self.policy["events"])
 
@@ -69,8 +77,8 @@ class Monitor:
             if not isinstance(event, list) or len(event) != 2:
                 raise ValueError("expected [sequence, event]")
             seq, kind = event
-            if type(seq) is not int or not isinstance(kind, str) or kind not in self.events:
-                raise ValueError("invalid sequence or unknown event")
+            if type(seq) is not int or not isinstance(kind, str):
+                raise ValueError("invalid sequence or event")
             ordered.append((seq, kind))
         ordered.sort()
         active = set(self.policy["initial"])
@@ -80,6 +88,8 @@ class Monitor:
                 raise ValueError("missing or duplicate sequence")
             if (position == 0) != (kind == "start") or (position == len(events)-1) != (kind == "end"):
                 raise ValueError("invalid call boundaries")
+            if kind not in self.events:
+                raise IncompleteEvidence('unknown event at sequence ' + str(seq), findings)
             for fact in self.policy["requires"].get(kind, []):
                 if fact not in active:
                     findings.append({"seq": seq, "action": kind, "missing": fact})

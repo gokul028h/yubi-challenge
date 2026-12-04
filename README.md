@@ -4,9 +4,8 @@ A reviewer can replay a voice platform's completed call traces and see exactly w
 
 ## Run the sample
 
-The evaluator image bundles Python, policy, code and sample data. Once the
-repository's container workflow has published the image with public visibility,
-the evaluator needs only Docker (no clone, Python, account or API key):
+The public evaluator image bundles Python, policy, code and sample data.
+The evaluator needs only Docker (no clone, Python, account or API key):
 
 ```sh
 docker run ghcr.io/gokul028h/yubi-challenge:latest
@@ -28,8 +27,7 @@ The Dockerfile pins Python 3.12.12 by verified image digest, runs the automated
 tests during build, and executes as UID 10001. `make test` runs container tests;
 `make bench` runs a small benchmark. The GitHub workflow tests and smoke-checks
 the image before publishing `latest` and immutable commit tags to GHCR.
-On first publication the owner must make the package public in GitHub package
-settings; a public repository does not automatically make a new package public.
+Anonymous image-manifest access and the published-image run have been verified.
 
 To supply completed calls over standard input:
 
@@ -62,16 +60,49 @@ python bench.py --calls 1000 --batch 1
 python bench.py
 ```
 
-The dash reads one completed call per line from standard input until EOF. Output is one flushed JSON record per line. Capture stdout for review items. A finding is a successful audit operation and therefore does not cause the program to exit.
+The dash reads one completed call per line from standard input until EOF. Blank
+lines are skipped. Invalid UTF-8, Unicode IDs and oversized records produce
+durable review outcomes while subsequent records continue. Input is bounded
+to 1 MiB per line before decoding; oversized lines are drained. Output is one
+flushed JSON record per receipt. A finding is a successful audit operation and
+therefore does not cause the program to exit.
+
+Every receipt is stored in `attempts`, including reviews, duplicates and
+conflicting traces. `audits` is a current per-call/version snapshot; a conflict
+sets it to review rather than preserving a misleading first pass. Conflicts
+remain unresolved until a reviewer reconciles the source evidence. Known
+violations before an unknown event remain in the review output. Later state
+is not inferred across unknown evidence.
+
+SQLite lock failures receive bounded retries. Exhausted failures are fsynced
+to `audit-retry.jsonl`; exit code 2 and stderr identify incomplete processing.
+After restoring storage, replay with:
+
+```sh
+python -m src.retry audit-retry.jsonl | python run.py -
+```
+
+Oversized spool prefixes require replay from the original source. Missing files
+and startup errors produce structured stderr errors. A failed spool write is a
+fatal error; upstream replay remains necessary when local storage is unavailable.
+
+Results and outbox entries commit together. Recover committed but unpublished
+results with `python run.py --drain-only`. Delivery is at least once: consumers
+deduplicate by database instance and `attempt`. A crash after printing but before
+acknowledgment can duplicate output. Separate databases have separate attempt IDs.
+
+The database stores submitted structured evidence, which may contain sensitive
+data. Use opaque identifiers and protect/retain the database and spool according
+to your deployment policy. No transcripts or recordings are required by default.
 
 ## Follow one call through the architecture
 
-1. A producer supplies an opaque call ID and an array of pairs, each containing a zero-based sequence number and event name. See examples/calls.jsonl. Delivery order may vary. A single authoritative per-call sequencer is assumed. Each line must fit available memory.
+1. A producer supplies an opaque call ID and an array of pairs, each containing a zero-based sequence number and event name. See examples/calls.jsonl. Delivery order may vary. A single authoritative per-call sequencer is assumed.
 2. The input layer rejects duplicate JSON fields. The monitor validates 2 to 2,048 events, sorts them by sequence, and checks for contiguous positions and exactly one start and end. Unknown or incomplete evidence is routed to review.
 3. The policy monitor starts with contact allowed under the example policy. Identity verification and recording consent start absent. The monitor checks each action's prerequisites against the current state, then applies the event's state transition. This makes the direction of time explicit.
 4. In call `late`, event 1 discloses the balance. Identity verification arrives at event 2. The monitor emits the evidence position and missing fact at event 1. Later verification cannot clear an earlier finding.
-5. The storage layer commits the result, normalized trace digest and policy fingerprint together. A unique call/policy key makes retries safe under concurrent ingestion. A conflicting trace for the same key goes to review. Raw recordings and transcripts stay upstream. Re-evaluating historical evidence requires replay from that source.
-6. The CLI emits the verdict after commit. A crash between commit and output requires upstream replay. The same result can be emitted twice, so a downstream alert consumer should deduplicate by call, policy and finding position.
+5. The storage layer commits each receipt, its evidence, result and outbox entry together. A current call/version snapshot highlights conflicts. The version binds canonical policy and normalized verifier source, so code changes cannot reuse old policy-only identities.
+6. The CLI drains committed outbox entries and then acknowledges delivery. Retries are retained as separate receipts. Historical policy-only database rows migrate conservatively to review.
 
 ## Defend the choices
 
