@@ -1,0 +1,317 @@
+{
+  "environment": {
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+    "python": "3.12.12",
+    "machine": "x86_64",
+    "logical_cpus": 4,
+    "processor": "",
+    "cgroup_memory_limit": "max"
+  },
+  "scope": "generation, JSON encoding/parsing, monitor, evidence/attempt/outbox storage and commits; excludes transcript extraction and output delivery; multiwriter includes process startup",
+  "method": "fresh temporary database per run; seeds 41 onward; 95% Student-t interval over run throughput; no warmup; single-host measurements",
+  "configurations": [
+    {
+      "calls": 1000,
+      "batch": 1,
+      "writers": 1,
+      "runs": [
+        {
+          "seconds": 4.651356845999999,
+          "calls_per_second": 214.9910301678884,
+          "batch_p95_ms": 14.78438100002677,
+          "batch_p99_ms": 32.099918000312755,
+          "database_bytes": 2637824
+        },
+        {
+          "seconds": 2.7508858930000315,
+          "calls_per_second": 363.51925848492056,
+          "batch_p95_ms": 4.925692999677267,
+          "batch_p99_ms": 8.913353000025381,
+          "database_bytes": 2625536
+        },
+        {
+          "seconds": 3.7068571750000956,
+          "calls_per_second": 269.770307511234,
+          "batch_p95_ms": 8.918853000068339,
+          "batch_p99_ms": 24.342922000414546,
+          "database_bytes": 2625536
+        },
+        {
+          "seconds": 3.0355439859999933,
+          "calls_per_second": 329.43024532407554,
+          "batch_p95_ms": 4.979700000149023,
+          "batch_p99_ms": 12.326735999977245,
+          "database_bytes": 2555904
+        },
+        {
+          "seconds": 3.1795357000000877,
+          "calls_per_second": 314.51132943717926,
+          "batch_p95_ms": 5.339052000181255,
+          "batch_p99_ms": 12.575171999742452,
+          "database_bytes": 2617344
+        }
+      ],
+      "mean_calls_per_second": 298.44443418505955,
+      "ci95": [
+        227.0206068215265,
+        369.8682615485926
+      ]
+    },
+    {
+      "calls": 1000,
+      "batch": 10,
+      "writers": 1,
+      "runs": [
+        {
+          "seconds": 0.899642361000133,
+          "calls_per_second": 1111.5528162638977,
+          "batch_p95_ms": 16.82467099999485,
+          "batch_p99_ms": 21.1624810003741,
+          "database_bytes": 2637824
+        },
+        {
+          "seconds": 0.832045836999896,
+          "calls_per_second": 1201.8568635661895,
+          "batch_p95_ms": 10.294949999661185,
+          "batch_p99_ms": 14.444836000166106,
+          "database_bytes": 2625536
+        },
+        {
+          "seconds": 0.913562021999951,
+          "calls_per_second": 1094.616430979498,
+          "batch_p95_ms": 15.172237000115274,
+          "batch_p99_ms": 22.180424999987736,
+          "database_bytes": 2625536
+        },
+        {
+          "seconds": 0.7933168980002847,
+          "calls_per_second": 1260.5303158431414,
+          "batch_p95_ms": 9.063378000064404,
+          "batch_p99_ms": 13.29167400035658,
+          "database_bytes": 2555904
+        },
+        {
+          "seconds": 1.907829890999892,
+          "calls_per_second": 524.1557461267686,
+          "batch_p95_ms": 73.50135899969246,
+          "batch_p99_ms": 95.4855579998366,
+          "database_bytes": 2617344
+        }
+      ],
+      "mean_calls_per_second": 1038.542434555899,
+      "ci95": [
+        671.8273202622231,
+        1405.257548849575
+      ]
+    },
+    {
+      "calls": 1000,
+      "batch": 100,
+      "writers": 1,
+      "runs": [
+        {
+          "seconds": 0.6699995310000304,
+          "calls_per_second": 1492.5383582096188,
+          "batch_p95_ms": 79.49170299980324,
+          "batch_p99_ms": 79.49170299980324,
+          "database_bytes": 2637824
+        },
+        {
+          "seconds": 0.5779076510002596,
+          "calls_per_second": 1730.3802748919666,
+          "batch_p95_ms": 91.08903800006374,
+          "batch_p99_ms": 91.08903800006374,
+          "database_bytes": 2625536
+        },
+        {
+          "seconds": 0.5297924699998475,
+          "calls_per_second": 1887.5315460793313,
+          "batch_p95_ms": 58.693072000096436,
+          "batch_p99_ms": 58.693072000096436,
+          "database_bytes": 2625536
+        },
+        {
+          "seconds": 0.5652956730000369,
+          "calls_per_second": 1768.9857675594392,
+          "batch_p95_ms": 75.95770600028118,
+          "batch_p99_ms": 75.95770600028118,
+          "database_bytes": 2555904
+        },
+        {
+          "seconds": 0.6767751849997694,
+          "calls_per_second": 1477.5955474790949,
+          "batch_p95_ms": 154.52687900005913,
+          "batch_p99_ms": 154.52687900005913,
+          "database_bytes": 2617344
+        }
+      ],
+      "mean_calls_per_second": 1671.4062988438902,
+      "ci95": [
+        1448.2306143822286,
+        1894.5819833055518
+      ]
+    },
+    {
+      "calls": 1000,
+      "batch": 1000,
+      "writers": 1,
+      "runs": [
+        {
+          "seconds": 0.5952978020000046,
+          "calls_per_second": 1679.8315005369234,
+          "batch_p95_ms": 574.24573399976,
+          "batch_p99_ms": 574.24573399976,
+          "database_bytes": 2637824
+        },
+        {
+          "seconds": 0.5085933820000719,
+          "calls_per_second": 1966.2072598495956,
+          "batch_p95_ms": 490.8682840000438,
+          "batch_p99_ms": 490.8682840000438,
+          "database_bytes": 2625536
+        },
+        {
+          "seconds": 0.5427647980000074,
+          "calls_per_second": 1842.4186750592958,
+          "batch_p95_ms": 507.6920550000068,
+          "batch_p99_ms": 507.6920550000068,
+          "database_bytes": 2625536
+        },
+        {
+          "seconds": 0.49577577499985637,
+          "calls_per_second": 2017.0408689296885,
+          "batch_p95_ms": 478.36352100011936,
+          "batch_p99_ms": 478.36352100011936,
+          "database_bytes": 2555904
+        },
+        {
+          "seconds": 0.4968398559999514,
+          "calls_per_second": 2012.7209762336333,
+          "batch_p95_ms": 479.49312999980975,
+          "batch_p99_ms": 479.49312999980975,
+          "database_bytes": 2617344
+        }
+      ],
+      "mean_calls_per_second": 1903.6438561218274,
+      "ci95": [
+        1725.339738708319,
+        2081.9479735353357
+      ]
+    },
+    {
+      "calls": 1000,
+      "batch": 100,
+      "writers": 2,
+      "runs": [
+        {
+          "seconds": 0.6852835820000109,
+          "calls_per_second": 1459.2499021813485,
+          "batch_p95_ms": 383.07038499988266,
+          "batch_p99_ms": 383.07038499988266,
+          "database_bytes": 2629632
+        },
+        {
+          "seconds": 0.6753856000000269,
+          "calls_per_second": 1480.635654654112,
+          "batch_p95_ms": 396.34133799972915,
+          "batch_p99_ms": 396.34133799972915,
+          "database_bytes": 2600960
+        },
+        {
+          "seconds": 0.6408456780000051,
+          "calls_per_second": 1560.4380810070659,
+          "batch_p95_ms": 389.65900599987435,
+          "batch_p99_ms": 389.65900599987435,
+          "database_bytes": 2564096
+        },
+        {
+          "seconds": 0.6613160359997892,
+          "calls_per_second": 1512.1363244854367,
+          "batch_p95_ms": 392.43569400014167,
+          "batch_p99_ms": 392.43569400014167,
+          "database_bytes": 2613248
+        },
+        {
+          "seconds": 1.027178319000086,
+          "calls_per_second": 973.5407976420852,
+          "batch_p95_ms": 156.01148299992929,
+          "batch_p99_ms": 156.01148299992929,
+          "database_bytes": 2654208
+        }
+      ],
+      "mean_calls_per_second": 1397.2001519940097,
+      "ci95": [
+        1099.406475533493,
+        1694.9938284545265
+      ]
+    },
+    {
+      "calls": 1000,
+      "batch": 100,
+      "writers": 4,
+      "runs": [
+        {
+          "seconds": 0.8683375410000735,
+          "calls_per_second": 1151.6258975147953,
+          "batch_p95_ms": 507.39654500011966,
+          "batch_p99_ms": 507.39654500011966,
+          "database_bytes": 2633728
+        },
+        {
+          "seconds": 0.9662767159998111,
+          "calls_per_second": 1034.9002345206002,
+          "batch_p95_ms": 129.37776399985523,
+          "batch_p99_ms": 129.37776399985523,
+          "database_bytes": 2658304
+        },
+        {
+          "seconds": 1.0713530869998067,
+          "calls_per_second": 933.3990932908755,
+          "batch_p95_ms": 535.2820380003322,
+          "batch_p99_ms": 535.2820380003322,
+          "database_bytes": 2629632
+        },
+        {
+          "seconds": 0.9252406489999885,
+          "calls_per_second": 1080.7998990109356,
+          "batch_p95_ms": 301.74212999963856,
+          "batch_p99_ms": 301.74212999963856,
+          "database_bytes": 2625536
+        },
+        {
+          "seconds": 0.9998266560000957,
+          "calls_per_second": 1000.1733740532562,
+          "batch_p95_ms": 602.7511249999407,
+          "batch_p99_ms": 602.7511249999407,
+          "database_bytes": 2650112
+        }
+      ],
+      "mean_calls_per_second": 1040.1796996780927,
+      "ci95": [
+        937.9928577635692,
+        1142.3665415926162
+      ]
+    }
+  ],
+  "burst": {
+    "calls": 10000,
+    "batch": 100,
+    "seconds_to_drain": 10.586260071999732,
+    "p95_commit_delay_ms": 9236.263923000024,
+    "p99_commit_delay_ms": 10251.473515999805,
+    "scope": "pre-generated in-memory burst, all arrivals at time zero; excludes generation, network and notification delivery"
+  },
+  "sustained_replay": {
+    "calls": 1000000,
+    "batch": 1000,
+    "measurement": {
+      "seconds": 930.6621228170002,
+      "calls_per_second": 1074.5038134496358,
+      "batch_p95_ms": 1866.6830040001514,
+      "batch_p99_ms": 2904.285248999713,
+      "database_bytes": 2626150400
+    }
+  },
+  "measured_code_commit": "82f0c7227301ef175d8e960b83af045cb32ae843",
+  "execution_note": "Default event-only workload before cross-call/optional-metadata consistency fixes; not a million-call measurement of later optional-context paths. Other desktop/build work overlapped. One stress run, no stress confidence interval."
+}

@@ -226,7 +226,7 @@ need paginated queries, streaming rendering and a separate analytics store.
 ## Repeated performance evaluation
 
 `bench.py` is a quick historical single-run tool. `src.performance` adds five
-independent runs per configuration by default, 95% Student-t intervals over run
+fresh-database repetitions per configuration by default, 95% Student-t intervals over run
 throughput, batch p95/p99, database size, a categorical batch-size SVG chart,
 multiple writer processes and a pre-generated 10,000-call burst. An optional
 million-call sustained replay validates audit, receipt and outbox row counts.
@@ -248,5 +248,14 @@ performance guarantees on another machine.
 
 ## Submission
 
-Use SUBMISSION.md for the eight-section technical report. Supply the candidate identity, institution, roll and accessible repository URL before freezing. Publish the same Git history and provide the final SHA from `git rev-parse HEAD` to the coordinator. A commit cannot embed its own content-derived SHA in a tracked file. Supply the exact frozen SHA in the external submission message. The PDF specifies Sunday at 5 PM IST but gives no calendar date.
+`SUBMISSION.md` is the <=800-word report. Runtime code is frozen at
+`2a2a402beb8f5d1eae36466690b4bf6a98008c39`; the following commit changes only
+documentation and measured evidence. Send the exact final documentation HEAD
+from `git rev-parse HEAD` to the coordinator as the submission SHA. The report
+names the runtime commit because a file cannot contain its own commit hash.
+Use the published `sha-<submission-sha>` image tag to reproduce that submission.
+Raw measurements and their actual measured commits are in [reports/](reports/README.md).
+The runtime has 42 passing tests. The corpus is synthetic and the cross-call
+controls are offline; the repository makes no production accuracy or legal
+compliance claim.
 

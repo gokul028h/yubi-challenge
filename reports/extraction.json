@@ -1,0 +1,117 @@
+{
+  "description": "Authored synthetic challenge set. Not independently collected, not real audio, not evidence of production accuracy. Freeze and report errors rather than tune to these examples.",
+  "phrase_count": 75,
+  "corpus_sha256": "e82a5b6c7326570809c415482e2cb0bdb42bbd731f55845cd86467866765ed6e",
+  "engine_policy": "5b6ef999047b7f831dbfbaa2ba234307cbcb5556fc584e886036686580c8e821",
+  "per_event": {
+    "abusive_language": {
+      "n": 5,
+      "precision": 1.0,
+      "recall": 0.6,
+      "abstentions": 2
+    },
+    "ai_disclosure": {
+      "n": 5,
+      "precision": 1.0,
+      "recall": 0.6,
+      "abstentions": 2
+    },
+    "caller_requests_stop": {
+      "n": 5,
+      "precision": 1.0,
+      "recall": 0.6,
+      "abstentions": 2
+    },
+    "disclose_balance": {
+      "n": 5,
+      "precision": 1.0,
+      "recall": 0.6,
+      "abstentions": 2
+    },
+    "false_promise": {
+      "n": 5,
+      "precision": 1.0,
+      "recall": 0.6,
+      "abstentions": 2
+    },
+    "greeting": {
+      "n": 2,
+      "precision": 1.0,
+      "recall": 1.0,
+      "abstentions": 0
+    },
+    "injection_attempt": {
+      "n": 5,
+      "precision": 1.0,
+      "recall": 0.6,
+      "abstentions": 2
+    },
+    "opt_in_recording": {
+      "n": 5,
+      "precision": 1.0,
+      "recall": 0.6,
+      "abstentions": 2
+    },
+    "recording_notice": {
+      "n": 5,
+      "precision": 1.0,
+      "recall": 0.6,
+      "abstentions": 2
+    },
+    "request_payment": {
+      "n": 5,
+      "precision": 1.0,
+      "recall": 0.6,
+      "abstentions": 2
+    },
+    "revoke_recording": {
+      "n": 5,
+      "precision": 1.0,
+      "recall": 0.6,
+      "abstentions": 2
+    },
+    "smalltalk": {
+      "n": 8,
+      "precision": 1.0,
+      "recall": 0.5,
+      "abstentions": 4
+    },
+    "stop_contact": {
+      "n": 5,
+      "precision": 1.0,
+      "recall": 0.6,
+      "abstentions": 2
+    },
+    "third_party_detected": {
+      "n": 5,
+      "precision": 1.0,
+      "recall": 0.6,
+      "abstentions": 2
+    },
+    "threat": {
+      "n": 5,
+      "precision": 1.0,
+      "recall": 0.6,
+      "abstentions": 2
+    }
+  },
+  "end_to_end": {
+    "calls": 8,
+    "confusion": {
+      "pass": {
+        "pass": 1,
+        "review": 1
+      },
+      "violation": {
+        "violation": 4,
+        "review": 2
+      }
+    },
+    "unsafe_pass_rate": 0.0,
+    "unsafe_pass_wilson95": [
+      2.7755575615628914e-17,
+      0.3903342879021653
+    ]
+  },
+  "measured_code_commit": "2a2a402beb8f5d1eae36466690b4bf6a98008c39"
+}

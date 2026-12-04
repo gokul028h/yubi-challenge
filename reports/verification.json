@@ -1,0 +1,20 @@
+{
+  "image": "ghcr.io/gokul028h/yubi-challenge:sha-2a2a402beb8f5d1eae36466690b4bf6a98008c39",
+  "manifest_digest": "sha256:2d7e560fb42dcaf7fa4fd433574d4305fbf020b288d97ac66a6dfb93ca16a037",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "revision": "2a2a402beb8f5d1eae36466690b4bf6a98008c39",
+  "native_ci": "https://github.com/gokul028h/yubi-challenge/actions/runs/47423601219",
+  "ci_test_count": 42,
+  "default_receipts": 19,
+  "per_call_statuses": {
+    "pass": 9,
+    "violation": 8,
+    "review": 2
+  },
+  "cross_call_calls_with_findings": 4,
+  "reviewer_html_bytes": 14874,
+  "extraction_engine_policy": "5b6ef999047b7f831dbfbaa2ba234307cbcb5556fc584e886036686580c8e821"
+}

@@ -1,29 +1,23 @@
-# Improvement milestones
+# Implemented improvement milestones
 
-Work is based on the assignment review and the supplied improvement checklist.
-Each milestone must have focused automated checks and a separate commit.
+| Milestone | Evidence |
+|---|---|
+| Non-root digest-pinned container and one-command public image | Dockerfile, Makefile, native AMD64/ARM64 build/test/publish workflow |
+| Input and policy safety | Exact fact/event validation, byte/ID limits, malformed input regressions |
+| Durable outcomes and replay history | attempts, conservative audit snapshots, source digests and code-aware versions |
+| Storage/output recovery | Lock retries, fsynced spool/replay utility, transactional outbox and recovery tests |
+| Temporal rules and prevention | Shared Session/Guard, prohibitions, deadlines, counters, multiple effects, terminal waivers |
+| Transcript evidence | English baseline, source turns, unknown/score abstention, adapter protocol and 75-phrase challenge |
+| Borrower controls | Offline event-time audit, persistent historical opt-outs across policy changes, caps and timezone windows |
+| Adversarial checking | Independent bounded oracles, delivery permutations, impersonation and malformed model output |
+| Fleet statistics and reviewer UI | Wilson intervals, exploratory regression signal, stratified sampling and escaped HTML |
+| Performance evidence | Repeated configurations, writer contention, burst, million-call counts, raw samples and SVG |
+| Submission | Eight sections below 800 words, frozen runtime SHA and external docs-only HEAD convention |
 
-1. Input and policy safety: strict schema checks, Unicode and size bounds,
-   durable review records and replay history, code-aware versions, resilient CLI.
-2. Reproducible execution: container and Make commands, CI, sample/failure tests.
-3. Evidence pipeline: transcript baseline, uncertainty, provenance, labeled synthetic
-   corpus and extraction/end-to-end evaluation. An optional model adapter must
-   remain explicit about credentials, cost and unverified outputs.
-4. Temporal safety: obligations, forbidden actions, deadlines, multiple effects,
-   termination modes and an inline pre-action guard.
-5. Cross-call controls: borrower context, persistent opt-outs, configurable local
-   calling windows and daily caps. Policy examples must distinguish operational
-   choices from legally verified requirements.
-6. Reliability: transactional notification outbox, retries, crash recovery tests.
-7. Adversarial evaluation: independent oracle, hostile transcript fixtures,
-   property checks and failure-path regression tests.
-8. Fleet monitoring: grouped rates, Wilson intervals, regression signals and
-   deterministic stratified QA sampling.
-9. Performance evidence: repeated configurations, confidence intervals, batch
-   curve, million-call/burst and multiple-process writer measurements.
-10. Reviewer report and final documentation: escaped static HTML evidence
-    timelines, refreshed README and <=800-word submission, explicit frozen-code
-    SHA and docs-only final commit convention.
-
-Acceptance: do not claim measurements or integrations that were not executed.
-Do not overwrite an already submitted frozen branch without checking its status.
+The other agent's truncated logs were treated as proposals, not verified results.
+We did not copy its Linux benchmark numbers or claim independently collected
+held-out data. A provider-backed LLM/ASR adapter, cryptographic producer identity,
+live cross-call enforcement, general LTL compiler and statistically controlled
+production paging were not added: they require validated data, infrastructure or
+operational specifications absent from this assignment. The explicit interfaces,
+evaluation limits and offline demonstrations keep these boundaries reviewable.
