@@ -2,7 +2,9 @@
 FROM python:3.12.12-slim-bookworm@sha256:593bd06efe90efa80dc4eee3948be7c0fde4134606dd40d8dd8dbcade98e669c
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app
 WORKDIR /app
+ARG SOURCE_REVISION=development
 LABEL org.opencontainers.image.source="https://github.com/gokul028h/yubi-challenge" \
+      org.opencontainers.image.revision="${SOURCE_REVISION}" \
       org.opencontainers.image.description="Deterministic voice-agent safety audit demo"
 COPY src/ src/
 COPY tests/ tests/

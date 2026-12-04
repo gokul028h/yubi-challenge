@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Build (includes tests)
-        run: docker build --pull -t ghcr.io/gokul028h/yubi-challenge:sha-${{ github.sha }}-${{ matrix.arch }} .
+        run: docker build --pull --build-arg SOURCE_REVISION=${{ github.sha }} -t ghcr.io/gokul028h/yubi-challenge:sha-${{ github.sha }}-${{ matrix.arch }} .
       - name: Smoke test as unprivileged user
         run: |
           docker run --rm ghcr.io/gokul028h/yubi-challenge:sha-${{ github.sha }}-${{ matrix.arch }} > result.jsonl

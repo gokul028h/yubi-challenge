@@ -29,7 +29,9 @@ docker run --rm yubi-challenge:local
 The Dockerfile pins Python 3.12.12 by verified image digest, runs the automated
 tests during build, and executes as UID 10001. `make test` runs container tests;
 `make bench` runs a small benchmark. The GitHub workflow tests and smoke-checks
-the image before publishing `latest` and immutable commit tags to GHCR.
+the image natively on AMD64 and ARM64 before publishing `latest` and commit tags
+to GHCR. The image revision label records the publishing commit. Docker must be
+running in Linux-container mode (Docker Desktop on Windows/macOS).
 Anonymous image-manifest access and the published-image run have been verified.
 
 To supply completed calls over standard input:
@@ -112,9 +114,9 @@ to your deployment policy. No transcripts or recordings are required by default.
 | Decision | Benefit for this workload | When the alternative earns its cost |
 |---|---|---|
 | Python and a deterministic state machine | A reviewer can trace each decision to a few prior events. Exhaustive short histories run quickly. | An LLM or speech model can extract candidate events from free speech. It needs separate labeled audio, uncertainty calibration and evaluation. |
-| JSON policy and version fingerprint | Changing payment prerequisites needs a policy edit. Historical results stay associated with their policy. | A richer temporal-logic engine fits deadlines and obligations spanning calls. |
+| JSON policy and version fingerprint | Prerequisites, finite-trace obligations and deadlines are auditable. Historical results retain their verifier version. | A general temporal-logic compiler earns its cost for substantially richer specifications. |
 | SQLite WAL with transactions | One local file provides crash recovery, uniqueness and a queryable history. | PostgreSQL fits multiple hosts and centralized access. A durable queue fits independently scaling producers and reviewers. |
-| Completed calls and sequence sorting | Missing positions are detectable and delivery jitter is harmless. | An inline guard can block an action before harm, but moves enforcement onto the call latency path. |
+| Completed calls and sequence sorting | Missing positions are detectable and delivery jitter is harmless. | The included inline guard prevents routed actions, at the cost of entering the call latency path. |
 
 ## Extended servicing policy and inline guard
 
@@ -212,6 +214,29 @@ hash-selected samples stratified by outcome. `--baseline 0.05` flags a cohort
 whose lower interval exceeds a 5% historical baseline. This is an exploratory
 regression signal; repeated monitoring and many cohorts need explicit false-alarm
 control before operational paging. Finding rates do not measure extraction accuracy.
+
+## Repeated performance evaluation
+
+`bench.py` is a quick historical single-run tool. `src.performance` adds five
+independent runs per configuration by default, 95% Student-t intervals over run
+throughput, batch p95/p99, database size, a categorical batch-size SVG chart,
+multiple writer processes and a pre-generated 10,000-call burst. An optional
+million-call sustained replay validates audit, receipt and outbox row counts.
+
+```sh
+docker run --rm --entrypoint python ghcr.io/gokul028h/yubi-challenge:latest -m src.performance --calls 1000 --repeats 5
+docker run --rm --entrypoint python ghcr.io/gokul028h/yubi-challenge:latest -m src.performance --calls 1000 --repeats 5 --stress-calls 1000000
+```
+
+Mount `/data` to preserve `performance.json` and `performance.svg`. The long run
+uses temporary storage and may take many minutes and several GB of database
+space; it is deliberately excluded from the default evaluator command. Timing
+includes generation, JSON parsing, rule evaluation, evidence/receipt/outbox writes
+and durable commits. It excludes speech extraction, network, report generation
+and notification delivery. Multi-process totals include process startup. Batch
+latency is not per-call latency. The burst is an in-memory backlog, not a measured
+production queue. Confidence intervals describe local run variability, not
+performance guarantees on another machine.
 
 ## Submission
 
