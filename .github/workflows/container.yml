@@ -6,19 +6,29 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: evaluator-image-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   container:
-    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Build (includes tests)
-        run: docker build --pull -t ghcr.io/gokul028h/yubi-challenge:latest -t ghcr.io/gokul028h/yubi-challenge:sha-${{ github.sha }} .
+        run: docker build --pull -t ghcr.io/gokul028h/yubi-challenge:sha-${{ github.sha }}-${{ matrix.arch }} .
       - name: Smoke test as unprivileged user
         run: |
-          docker run --rm ghcr.io/gokul028h/yubi-challenge:latest > result.jsonl
+          docker run --rm ghcr.io/gokul028h/yubi-challenge:sha-${{ github.sha }}-${{ matrix.arch }} > result.jsonl
           python3 - <<'PY'
           import json
           from pathlib import Path
@@ -32,5 +42,21 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push ghcr.io/gokul028h/yubi-challenge:sha-${{ github.sha }}
-          docker push ghcr.io/gokul028h/yubi-challenge:latest
+          docker push ghcr.io/gokul028h/yubi-challenge:sha-${{ github.sha }}-${{ matrix.arch }}
+  publish:
+    if: github.event_name != 'pull_request'
+    needs: container
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+      - name: Publish tested multi-platform manifest
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker buildx imagetools create \
+            -t ghcr.io/gokul028h/yubi-challenge:sha-${{ github.sha }} \
+            -t ghcr.io/gokul028h/yubi-challenge:latest \
+            ghcr.io/gokul028h/yubi-challenge:sha-${{ github.sha }}-amd64 \
+            ghcr.io/gokul028h/yubi-challenge:sha-${{ github.sha }}-arm64
