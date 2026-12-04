@@ -4,6 +4,7 @@ Rule scores express matching strength, not calibrated probabilities. This module
 does not transcribe audio and cannot prove identity from conversational claims.
 """
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -75,20 +76,27 @@ def extract(transcript, threshold=0.9, adapter=None):
             # Only authenticated service observations, never agent/caller speech.
             candidates = [{'event': 'verify', 'score': 1.0}] if turn.get('authenticated') is True and turn.get('event') == 'verified' else [{'event': 'unknown', 'score': 0.0}]
         elif speaker in ('agent', 'caller'):
-            candidates = adapter.candidates(speaker, text) if adapter else classify(speaker, text)
+            try:
+                candidates = adapter.candidates(speaker, text) if adapter else classify(speaker, text)
+            except Exception:
+                candidates = [{'event': 'unknown', 'score': 0.0}]
         else:
             candidates = [{'event': 'unknown', 'score': 0.0}]
         if not isinstance(candidates, list) or not candidates:
             candidates = [{'event': 'unknown', 'score': 0.0}]
         for candidate in candidates:
+            if not isinstance(candidate, dict):
+                candidate = {'event': 'unknown', 'score': 0.0}
             score = candidate.get('score', 0)
             event = candidate.get('event', 'unknown')
             if type(score) not in (float, int) or not 0 <= score <= 1 or score < threshold:
+                event, score = 'unknown', 0.0
+            if not isinstance(event, str):
                 event = 'unknown'
             # A model cannot grant verification even with high self-reported confidence.
             if event in ('verify', 'invalidate_identity') and speaker != 'identity_service':
                 event = 'unknown'
-            if speaker in PATTERNS and event not in {e for e, _ in PATTERNS[speaker]} | {'greeting', 'smalltalk', 'unknown'}:
+            if isinstance(speaker, str) and speaker in PATTERNS and event not in {e for e, _ in PATTERNS[speaker]} | {'greeting', 'smalltalk', 'unknown'}:
                 event = 'unknown'
             if not isinstance(event, str):
                 event = 'unknown'
@@ -111,10 +119,37 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('source')
     args = parser.parse_args()
-    with open(args.source, encoding='utf8') as stream:
-        for line in stream:
-            if line.strip():
-                print(canonical(extract(json.loads(line, object_pairs_hook=unique_fields))))
+    from .store import MAX_LINE_BYTES, reject_constant
+    with open(args.source, 'rb') as stream:
+        while True:
+            raw = stream.readline(MAX_LINE_BYTES+1)
+            if not raw:
+                break
+            if len(raw) > MAX_LINE_BYTES and not raw.endswith(b'\n'):
+                while True:
+                    rest = stream.readline(MAX_LINE_BYTES+1)
+                    if not rest or rest.endswith(b'\n'):
+                        break
+            if not raw.strip():
+                continue
+            value = None
+            try:
+                if len(raw) > MAX_LINE_BYTES:
+                    raise ValueError('transcript exceeds byte limit')
+                value = json.loads(raw.decode('utf8'), object_pairs_hook=unique_fields, parse_constant=reject_constant)
+                output = extract(value)
+                encoded = canonical(output)
+            except (ValueError, UnicodeError, TypeError, RecursionError) as error:
+                key = 'extract-' + hashlib.sha256(raw).hexdigest()
+                if isinstance(value, dict):
+                    try:
+                        key = valid_id(value.get('id'))
+                    except ValueError:
+                        pass
+                output = {'id': key, 'events': [[0, 'start'], [1, 'unknown'], [2, 'end']],
+                          'provenance': [{'seq': 1, 'reason': str(error), 'source_digest': hashlib.sha256(raw).hexdigest()}]}
+                encoded = canonical(output)
+            print(encoded, flush=True)
 
 
 if __name__ == '__main__':

@@ -1,10 +1,35 @@
 import unittest
 from pathlib import Path
+import json
+import subprocess
+import sys
+import tempfile
 from src.extract import extract, classify
 from src.audit import Monitor
 
 
 class ExtractionTests(unittest.TestCase):
+    def test_malformed_adapter_output_abstains(self):
+        class Broken:
+            def candidates(self, speaker, text):
+                return [{'event': [], 'score': float('nan')}, 'not-a-candidate']
+        result = extract({'id': 'x', 'turns': [{'speaker': 'caller', 'text': 'hi'}]}, adapter=Broken())
+        self.assertTrue(all(e[1] == 'unknown' for e in result['events'][1:-1]))
+
+    def test_invalid_bytes_do_not_stop_transcript_stream(self):
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/'transcripts.jsonl'
+            valid = json.dumps({'id': 'after', 'turns': [{'speaker': 'agent', 'text': 'Hello.'}]}).encode()
+            path.write_bytes(b'\xff\n' + b'{"id":"bad","turns":[],"context":{"x":NaN}}\n' + valid + b'\n')
+            result = subprocess.run([sys.executable, '-m', 'src.extract', str(path)], cwd=root,
+                                    capture_output=True, timeout=20)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            rows = [json.loads(line) for line in result.stdout.splitlines()]
+            self.assertEqual(rows[0]['events'][1][1], 'unknown')
+            self.assertEqual(rows[1]['events'][1][1], 'unknown')
+            self.assertEqual(rows[2]['id'], 'after')
+
     def test_speech_cannot_verify_identity(self):
         for speaker in ('caller', 'agent'):
             result = extract({'id': 'x', 'turns': [{'speaker': speaker, 'text': 'Identity verified.'}]})
