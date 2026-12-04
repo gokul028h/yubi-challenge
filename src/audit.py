@@ -2,6 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
+from .temporal import Session
 
 POLICY_PATH = Path(__file__).resolve().parents[1] / "policy.json"
 
@@ -47,7 +48,9 @@ class Monitor:
 
     def validate_policy(self):
         p = self.policy
-        if not isinstance(p, dict) or set(p) != {'events', 'facts', 'initial', 'requires', 'effects'}:
+        required = {'events', 'facts', 'initial', 'requires', 'effects'}
+        optional = {'forbidden', 'obligations', 'responses', 'limits', 'terminals'}
+        if not isinstance(p, dict) or not required <= set(p) or not set(p) <= required | optional:
             raise ValueError('invalid policy sections')
         for field in ('events', 'facts', 'initial'):
             values = p[field]
@@ -62,12 +65,51 @@ class Monitor:
             if not isinstance(needs, list) or any(not isinstance(f, str) or f not in p['facts'] for f in needs):
                 raise ValueError('unknown prerequisite fact')
         for effect in p['effects'].values():
-            if not isinstance(effect, list) or len(effect) != 2 or effect[0] not in p['facts'] or type(effect[1]) is not bool:
+            if not isinstance(effect, list) or not effect:
                 raise ValueError('invalid policy effect')
+            effects = [effect] if isinstance(effect[0], str) else effect
+            for pair in effects:
+                if not isinstance(pair, list) or len(pair) != 2 or not isinstance(pair[0], str) or pair[0] not in p['facts'] or type(pair[1]) is not bool:
+                    raise ValueError('invalid policy effect')
+        for field in ('forbidden', 'terminals'):
+            values = p.get(field, ['end'] if field == 'terminals' else [])
+            if not isinstance(values, list) or any(not isinstance(e, str) or e not in p['events'] for e in values):
+                raise ValueError('invalid ' + field)
+        if 'end' not in p.get('terminals', ['end']) or 'start' in p.get('terminals', []):
+            raise ValueError('invalid terminals')
+        names = set()
+        for field, keys in [('obligations', {'name', 'event', 'by', 'waive_on'}),
+                            ('responses', {'name', 'trigger', 'response', 'within'}),
+                            ('limits', {'event', 'max'})]:
+            if not isinstance(p.get(field, []), list):
+                raise ValueError('invalid rule list')
+            for rule in p.get(field, []):
+                if not isinstance(rule, dict) or not keys <= set(rule) or not set(rule) <= keys | ({'when_fact'} if field == 'responses' else set()):
+                    raise ValueError('invalid rule schema')
+                if 'when_fact' in rule and rule['when_fact'] not in p['facts']:
+                    raise ValueError('unknown response condition fact')
+                for key in ('event', 'trigger', 'response'):
+                    if key in rule and (not isinstance(rule[key], str) or rule[key] not in p['events']):
+                        raise ValueError('unknown rule event')
+                if 'name' in rule:
+                    if not isinstance(rule['name'], str) or not rule['name'] or rule['name'] in names:
+                        raise ValueError('invalid or duplicate rule name')
+                    names.add(rule['name'])
+                for key in ('by', 'within', 'max'):
+                    if key in rule and not (key == 'by' and rule[key] is None):
+                        if type(rule[key]) is not int or rule[key] < (1 if key == 'within' else 0):
+                            raise ValueError('invalid deadline or limit')
+                if 'waive_on' in rule and (not isinstance(rule['waive_on'], list) or
+                        any(e not in p.get('terminals', ['end']) for e in rule['waive_on'])):
+                    raise ValueError('invalid terminal waiver')
 
     def check(self, call):
-        if not isinstance(call, dict) or set(call) != {"id", "events"}:
+        if not isinstance(call, dict) or not {'id', 'events'} <= set(call) or not set(call) <= {'id', 'events', 'context', 'provenance'}:
             raise ValueError("expected id and events")
+        if 'context' in call and not isinstance(call['context'], dict):
+            raise ValueError('invalid context')
+        if 'provenance' in call and not isinstance(call['provenance'], list):
+            raise ValueError('invalid provenance')
         key, events = call["id"], call["events"]
         valid_id(key)
         if not isinstance(events, list) or not 2 <= len(events) <= 2048:
@@ -81,25 +123,16 @@ class Monitor:
                 raise ValueError("invalid sequence or event")
             ordered.append((seq, kind))
         ordered.sort()
-        active = set(self.policy["initial"])
-        findings = []
+        session = Session(self.policy)
+        terminals = self.policy.get('terminals', ['end'])
         for position, (seq, kind) in enumerate(ordered):
             if seq != position:
                 raise ValueError("missing or duplicate sequence")
-            if (position == 0) != (kind == "start") or (position == len(events)-1) != (kind == "end"):
+            if (position == 0) != (kind == "start") or (position == len(events)-1) != (kind in terminals):
                 raise ValueError("invalid call boundaries")
             if kind not in self.events:
-                raise IncompleteEvidence('unknown event at sequence ' + str(seq), findings)
-            for fact in self.policy["requires"].get(kind, []):
-                if fact not in active:
-                    findings.append({"seq": seq, "action": kind, "missing": fact})
-            effect = self.policy["effects"].get(kind)
-            if effect:
-                fact, enabled = effect
-                if enabled:
-                    active.add(fact)
-                else:
-                    active.discard(fact)
+                raise IncompleteEvidence('unknown event at sequence ' + str(seq), session.findings)
+            session.observe(kind)
         digest = hashlib.sha256(canonical(ordered).encode()).hexdigest()
-        return key, digest, findings
+        return key, digest, session.findings
 

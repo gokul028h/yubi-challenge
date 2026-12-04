@@ -113,7 +113,32 @@ to your deployment policy. No transcripts or recordings are required by default.
 | SQLite WAL with transactions | One local file provides crash recovery, uniqueness and a queryable history. | PostgreSQL fits multiple hosts and centralized access. A durable queue fits independently scaling producers and reviewers. |
 | Completed calls and sequence sorting | Missing positions are detectable and delivery jitter is harmless. | An inline guard can block an action before harm, but moves enforcement onto the call latency path. |
 
-The monitor checks recording initiation. A continuous-recording rule after consent withdrawal would need recording-active state and stop evidence. Contact eligibility is scoped to one call. An account-wide opt-out requires a trusted preference snapshot and version at call start.
+## Extended servicing policy and inline guard
+
+The default policy remains a small, transparent prerequisite demonstration.
+`policies/servicing.json` adds forbidden threats/abuse/false promises, early AI
+disclosure, a notice by call end, stop-request response within two event positions,
+recording stop within one position after consent withdrawal while recording,
+per-call payment-request counts and third-party identity invalidation. These are
+illustrative operational rules, not a statement of legal compliance.
+
+```sh
+docker run --rm ghcr.io/gokul028h/yubi-challenge:latest /app/examples/servicing.jsonl --policy /app/policies/servicing.json
+```
+
+Deadlines are inclusive and measured in normalized **event positions**, not
+seconds or speech turns. Every trigger creates an obligation; one response can
+satisfy multiple pending instances. `drop` and `transfer` are explicit terminal
+events with policy-specific waivers. An early drop can waive opening disclosures;
+a late drop cannot erase a missed deadline. Unknown evidence causes review,
+preserving established findings without evaluating later state.
+
+The same `Session` implementation powers `src.temporal.Guard`. Feed authenticated
+observations with `observe(event)` and propose an action with `allow(action)`.
+Denied actions do not mutate state. Example: disclosure is denied before
+`observe('verify')` and allowed afterwards under the default policy. A guard only
+protects actions actually routed through it; it does not authenticate telemetry.
+The policy version covers normalized source files as well as policy configuration.
 
 ## Change a rule live
 

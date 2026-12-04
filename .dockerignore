@@ -6,6 +6,8 @@
 !tests/*.py
 !examples/
 !examples/*.jsonl
+!policies/
+!policies/*.json
 !policy.json
 !run.py
 !bench.py

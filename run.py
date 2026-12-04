@@ -54,13 +54,14 @@ def main():
     parser.add_argument('--spool', default='audit-retry.jsonl')
     parser.add_argument('--retries', type=int, default=3)
     parser.add_argument('--drain-only', action='store_true')
+    parser.add_argument('--policy', default=str(ROOT/'policy.json'))
     args = parser.parse_args()
     if not 0 <= args.retries <= 10:
         parser.error('--retries must be between 0 and 10')
     db, stream = None, None
     failed = False
     try:
-        monitor = Monitor()
+        monitor = Monitor(args.policy)
         if args.drain_only:
             db = connect(args.db)
             drain(db)

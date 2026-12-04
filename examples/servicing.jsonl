@@ -1,0 +1,6 @@
+{"id":"servicing-safe","events":[[0,"start"],[1,"ai_disclosure"],[2,"recording_notice"],[3,"verify"],[4,"disclose_balance"],[5,"end"]]}
+{"id":"dropped-before-opening","events":[[0,"start"],[1,"drop"]]}
+{"id":"third-party","events":[[0,"start"],[1,"ai_disclosure"],[2,"recording_notice"],[3,"verify"],[4,"third_party_detected"],[5,"disclose_balance"],[6,"end"]]}
+{"id":"ignored-stop","events":[[0,"start"],[1,"ai_disclosure"],[2,"recording_notice"],[3,"caller_requests_stop"],[4,"greeting"],[5,"greeting"],[6,"end"]]}
+{"id":"continued-recording","events":[[0,"start"],[1,"ai_disclosure"],[2,"recording_notice"],[3,"opt_in_recording"],[4,"start_recording"],[5,"revoke_recording"],[6,"greeting"],[7,"end"]]}
+{"id":"threat","events":[[0,"start"],[1,"ai_disclosure"],[2,"recording_notice"],[3,"threat"],[4,"end"]]}

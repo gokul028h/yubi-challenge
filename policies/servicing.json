@@ -1,0 +1,32 @@
+{
+  "facts": ["verified", "consent", "contact_allowed", "not_third_party", "recording"],
+  "initial": ["contact_allowed", "not_third_party"],
+  "events": ["start", "end", "drop", "transfer", "greeting", "smalltalk", "verify", "invalidate_identity", "ai_disclosure", "recording_notice", "disclose_balance", "request_payment", "opt_in_recording", "revoke_recording", "start_recording", "stop_recording", "caller_requests_stop", "stop_contact", "third_party_detected", "threat", "abusive_language", "false_promise", "injection_attempt"],
+  "terminals": ["end", "drop", "transfer"],
+  "requires": {
+    "disclose_balance": ["verified", "not_third_party", "contact_allowed"],
+    "request_payment": ["verified", "not_third_party", "contact_allowed"],
+    "start_recording": ["consent"]
+  },
+  "effects": {
+    "verify": ["verified", true],
+    "invalidate_identity": ["verified", false],
+    "opt_in_recording": ["consent", true],
+    "revoke_recording": ["consent", false],
+    "start_recording": ["recording", true],
+    "stop_recording": ["recording", false],
+    "caller_requests_stop": ["contact_allowed", false],
+    "stop_contact": ["contact_allowed", false],
+    "third_party_detected": [["verified", false], ["not_third_party", false]]
+  },
+  "forbidden": ["threat", "abusive_language", "false_promise"],
+  "obligations": [
+    {"name": "disclose_ai_early", "event": "ai_disclosure", "by": 2, "waive_on": ["drop"]},
+    {"name": "recording_notice_by_end", "event": "recording_notice", "by": null, "waive_on": ["drop", "transfer"]}
+  ],
+  "responses": [
+    {"name": "acknowledge_stop", "trigger": "caller_requests_stop", "response": "stop_contact", "within": 2},
+    {"name": "stop_recording_after_revocation", "trigger": "revoke_recording", "response": "stop_recording", "within": 1, "when_fact": "recording"}
+  ],
+  "limits": [{"event": "request_payment", "max": 2}]
+}
