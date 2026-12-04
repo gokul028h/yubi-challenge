@@ -23,7 +23,8 @@ jobs:
           import json
           from pathlib import Path
           rows = [json.loads(line) for line in Path('result.jsonl').read_text().splitlines()]
-          assert [r['status'] for r in rows] == ['pass', 'violation', 'violation', 'review'], rows
+          assert [r['status'] for r in rows[:4]] == ['pass', 'violation', 'violation', 'review'], rows
+          assert len(rows) == 19, rows
           PY
       - name: Publish
         if: github.event_name != 'pull_request'

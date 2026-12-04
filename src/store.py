@@ -11,6 +11,7 @@ def connect(path, timeout=1.0):
     db = sqlite3.connect(path, timeout=timeout)
     try:
         db.execute('PRAGMA journal_mode=WAL')
+        db.execute('BEGIN IMMEDIATE')
         db.execute('''CREATE TABLE IF NOT EXISTS audits (
             call TEXT, policy TEXT, digest TEXT, findings TEXT,
             PRIMARY KEY(call, policy))''')
@@ -73,6 +74,8 @@ def ingest(db, monitor, lines):
             if key is not None:
                 db.execute("UPDATE audits SET status='review' WHERE call=? AND policy=?", (key, monitor.version))
         result['source_digest'] = source_digest
+        if len(raw) > MAX_LINE_BYTES:
+            result['source_truncated'] = True
         cursor = db.execute('INSERT INTO attempts(call,policy,source_digest,result,evidence) VALUES(?,?,?,?,?)',
                             (key, monitor.version, source_digest, canonical(result), evidence))
         result['attempt'] = cursor.lastrowid

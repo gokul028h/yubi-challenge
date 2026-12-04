@@ -16,3 +16,4 @@ RUN python -m unittest discover -s tests -v \
 USER 10001:10001
 WORKDIR /data
 ENTRYPOINT ["python", "/app/run.py"]
+CMD ["--demo"]

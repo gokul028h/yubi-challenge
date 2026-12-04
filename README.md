@@ -11,8 +11,11 @@ The evaluator needs only Docker (no clone, Python, account or API key):
 docker run ghcr.io/gokul028h/yubi-challenge:latest
 ```
 
-It prints four JSON results and exits: pass, violation at sequence 1, violation
-at sequence 3, and review. No network is used by the application. Use a
+It runs 19 offline examples covering core traces, richer servicing rules,
+transcripts and borrower context, and writes `/data/review.html` plus fleet JSON.
+The first four results are pass, violation at sequence 1, violation at sequence 3,
+and review. Stderr identifies the report and cross-call finding count. No network
+is used by the application. Use a
 `sha-<full-commit-sha>` image tag for a frozen evaluation instead of `latest`.
 The first run downloads the image; download time depends on the connection.
 
@@ -140,8 +143,6 @@ Denied actions do not mutate state. Example: disclosure is denied before
 protects actions actually routed through it; it does not authenticate telemetry.
 The policy version covers normalized source files as well as policy configuration.
 
-## Change a rule live
-
 ## Transcript baseline and measured uncertainty
 
 `src.extract` maps English transcript turns to candidate events with source-turn
@@ -172,6 +173,45 @@ speaker authentication and calibrated confidence require separate evaluation.
 ## Change a rule live
 
 Add `contact_allowed` to the prerequisites for `disclose_balance` in policy.json. Replay a trace with start, verify, stop_contact, disclose_balance, end. The original policy passes it. The modified policy flags position 3. Replay into the same database to see the separate policy versions. Restore the file after the demonstration.
+
+## Fleet controls and reviewer report
+
+`src.report` reads the latest receipt per call and verifier version. It generates
+a self-contained HTML report with highlighted findings, source turns, policy
+identities and fleet statistics. Submitted text is escaped and active content is
+disabled. Different policy versions are separate cohorts. Repeated identical
+receipts do not inflate named-call counts; unidentified invalid inputs remain
+separate receipts.
+
+```sh
+docker run --name yubi-demo ghcr.io/gokul028h/yubi-challenge:latest
+docker cp yubi-demo:/data/review.html ./review.html
+```
+
+The default showcase includes cross-call findings in that report. For your own
+database, run `python -m src.report --db audits.sqlite --cross-call --output review.html`.
+Cross-call mode requires context: `borrower`, timezone-aware ISO `started_at` and
+`ended_at`, and a campaign-consistent `timezone` (default `Asia/Kolkata`). Missing
+or conflicting context requires review. Optional `agent`, `campaign`, and `prompt`
+fields define fleet cohorts. Rows are re-sorted by event time each time the report
+is generated; late opt-out exports therefore amend the snapshot independent of
+arrival order. Equal timestamps require review.
+
+Example operational defaults allow starts from 08:00 inclusive to 19:00 exclusive,
+cap calls at three per borrower/local day, and flag starts after a previous call
+recorded opt-out. Opt-out takes effect at the opt-out call's `ended_at`; overlapping
+calls need finer event timestamps. There is no opt-in reset or account merge model.
+These are configurable demonstration settings, **not verified legal requirements**.
+Cross-call evaluation is an offline report over persisted evidence; it does not
+block a live dialer or alter the original per-call verdict. Regenerate reports
+after new evidence arrives. Context and completeness still depend on trusted
+upstream producers.
+
+Fleet JSON includes 95% Wilson finding-rate intervals, review counts and stable
+hash-selected samples stratified by outcome. `--baseline 0.05` flags a cohort
+whose lower interval exceeds a 5% historical baseline. This is an exploratory
+regression signal; repeated monitoring and many cohorts need explicit false-alarm
+control before operational paging. Finding rates do not measure extraction accuracy.
 
 ## Submission
 
