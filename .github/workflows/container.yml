@@ -1,0 +1,35 @@
+name: Test and publish evaluator image
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build (includes tests)
+        run: docker build --pull -t ghcr.io/gokul028h/yubi-challenge:latest -t ghcr.io/gokul028h/yubi-challenge:sha-${{ github.sha }} .
+      - name: Smoke test as unprivileged user
+        run: |
+          docker run --rm ghcr.io/gokul028h/yubi-challenge:latest > result.jsonl
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          rows = [json.loads(line) for line in Path('result.jsonl').read_text().splitlines()]
+          assert [r['status'] for r in rows] == ['pass', 'violation', 'violation', 'review'], rows
+          PY
+      - name: Publish
+        if: github.event_name != 'pull_request'
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push ghcr.io/gokul028h/yubi-challenge:sha-${{ github.sha }}
+          docker push ghcr.io/gokul028h/yubi-challenge:latest

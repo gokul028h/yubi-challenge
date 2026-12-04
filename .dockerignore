@@ -1,0 +1,12 @@
+**
+!Dockerfile
+!src/
+!src/*.py
+!tests/
+!tests/*.py
+!examples/
+!examples/*.jsonl
+!policy.json
+!run.py
+!bench.py
+!pyproject.toml

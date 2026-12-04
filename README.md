@@ -4,13 +4,55 @@ A reviewer can replay a voice platform's completed call traces and see exactly w
 
 ## Run the sample
 
-From this directory with CPython 3.10.11 installed, run:
+The evaluator image bundles Python, policy, code and sample data. Once the
+repository's container workflow has published the image with public visibility,
+the evaluator needs only Docker (no clone, Python, account or API key):
+
+```sh
+docker run ghcr.io/gokul028h/yubi-challenge:latest
+```
+
+It prints four JSON results and exits: pass, violation at sequence 1, violation
+at sequence 3, and review. No network is used by the application. Use a
+`sha-<full-commit-sha>` image tag for a frozen evaluation instead of `latest`.
+The first run downloads the image; download time depends on the connection.
+
+For developers, build and run locally with `make run`, or:
+
+```sh
+docker build -t yubi-challenge:local .
+docker run --rm yubi-challenge:local
+```
+
+The Dockerfile pins Python 3.12.12 by verified image digest, runs the automated
+tests during build, and executes as UID 10001. `make test` runs container tests;
+`make bench` runs a small benchmark. The GitHub workflow tests and smoke-checks
+the image before publishing `latest` and immutable commit tags to GHCR.
+On first publication the owner must make the package public in GitHub package
+settings; a public repository does not automatically make a new package public.
+
+To supply completed calls over standard input:
+
+```sh
+docker run --rm -i ghcr.io/gokul028h/yubi-challenge:latest -
+```
+
+The default database is inside the container at `/data/audits.sqlite`. Preserve
+results with a named volume:
+
+```sh
+docker run --rm -v yubi-audits:/data ghcr.io/gokul028h/yubi-challenge:latest
+```
+
+Without Docker, from this directory with CPython 3.12 installed:
 
 ```sh
 python run.py
 ```
 
-The pinned interpreter in pyproject.toml and zero third-party packages eliminate a package installation step. The command creates audits.sqlite in the current directory. Expected results in order are pass, violation at sequence 1, violation at sequence 3, and review. Run it twice to exercise retry handling.
+There are zero third-party Python packages. `pyproject.toml` declares supported
+Python versions; the Docker image supplies the exact interpreter. The command
+creates audits.sqlite in the current directory. Run it twice to exercise retries.
 
 ```sh
 python -m unittest discover -s tests -v
