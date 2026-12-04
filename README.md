@@ -1,0 +1,52 @@
+# Voice Agent Safety Auditor
+
+A reviewer can replay a voice platform's completed call traces and see exactly which action lacked which prerequisite. Scope is an illustrative outbound servicing policy. The integration contract is structured telemetry from trusted call-control, identity and consent services. A production adapter must map every relevant utterance or tool action and mark uncertain turns as unknown. A passing trace only establishes the configured properties over the submitted evidence.
+
+## Run the sample
+
+From this directory with CPython 3.10.11 installed, run:
+
+```sh
+python run.py
+```
+
+The pinned interpreter in pyproject.toml and zero third-party packages eliminate a package installation step. The command creates audits.sqlite in the current directory. Expected results in order are pass, violation at sequence 1, violation at sequence 3, and review. Run it twice to exercise retry handling.
+
+```sh
+python -m unittest discover -s tests -v
+python run.py examples/calls.jsonl --db my-review.sqlite
+python run.py - --db live.sqlite
+python bench.py --calls 1000 --batch 1
+python bench.py
+```
+
+The dash reads one completed call per line from standard input until EOF. Output is one flushed JSON record per line. Capture stdout for review items. A finding is a successful audit operation and therefore does not cause the program to exit.
+
+## Follow one call through the architecture
+
+1. A producer supplies an opaque call ID and an array of pairs, each containing a zero-based sequence number and event name. See examples/calls.jsonl. Delivery order may vary. A single authoritative per-call sequencer is assumed. Each line must fit available memory.
+2. The input layer rejects duplicate JSON fields. The monitor validates 2 to 2,048 events, sorts them by sequence, and checks for contiguous positions and exactly one start and end. Unknown or incomplete evidence is routed to review.
+3. The policy monitor starts with contact allowed under the example policy. Identity verification and recording consent start absent. The monitor checks each action's prerequisites against the current state, then applies the event's state transition. This makes the direction of time explicit.
+4. In call `late`, event 1 discloses the balance. Identity verification arrives at event 2. The monitor emits the evidence position and missing fact at event 1. Later verification cannot clear an earlier finding.
+5. The storage layer commits the result, normalized trace digest and policy fingerprint together. A unique call/policy key makes retries safe under concurrent ingestion. A conflicting trace for the same key goes to review. Raw recordings and transcripts stay upstream. Re-evaluating historical evidence requires replay from that source.
+6. The CLI emits the verdict after commit. A crash between commit and output requires upstream replay. The same result can be emitted twice, so a downstream alert consumer should deduplicate by call, policy and finding position.
+
+## Defend the choices
+
+| Decision | Benefit for this workload | When the alternative earns its cost |
+|---|---|---|
+| Python and a deterministic state machine | A reviewer can trace each decision to a few prior events. Exhaustive short histories run quickly. | An LLM or speech model can extract candidate events from free speech. It needs separate labeled audio, uncertainty calibration and evaluation. |
+| JSON policy and version fingerprint | Changing payment prerequisites needs a policy edit. Historical results stay associated with their policy. | A richer temporal-logic engine fits deadlines and obligations spanning calls. |
+| SQLite WAL with transactions | One local file provides crash recovery, uniqueness and a queryable history. | PostgreSQL fits multiple hosts and centralized access. A durable queue fits independently scaling producers and reviewers. |
+| Completed calls and sequence sorting | Missing positions are detectable and delivery jitter is harmless. | An inline guard can block an action before harm, but moves enforcement onto the call latency path. |
+
+The monitor checks recording initiation. A continuous-recording rule after consent withdrawal would need recording-active state and stop evidence. Contact eligibility is scoped to one call. An account-wide opt-out requires a trusted preference snapshot and version at call start.
+
+## Change a rule live
+
+Add `contact_allowed` to the prerequisites for `disclose_balance` in policy.json. Replay a trace with start, verify, stop_contact, disclose_balance, end. The original policy passes it. The modified policy flags position 3. Replay into the same database to see the separate policy versions. Restore the file after the demonstration.
+
+## Submission
+
+Use SUBMISSION.md for the eight-section technical report. Supply the candidate identity, institution, roll and accessible repository URL before freezing. Publish the same Git history and provide the final SHA from `git rev-parse HEAD` to the coordinator. A commit cannot embed its own content-derived SHA in a tracked file. Supply the exact frozen SHA in the external submission message. The PDF specifies Sunday at 5 PM IST but gives no calendar date.
+

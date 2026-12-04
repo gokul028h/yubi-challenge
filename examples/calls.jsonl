@@ -1,0 +1,4 @@
+{"id":"safe","events":[[0,"start"],[1,"verify"],[2,"disclose_balance"],[3,"end"]]}
+{"id":"late","events":[[0,"start"],[1,"disclose_balance"],[2,"verify"],[3,"end"]]}
+{"id":"revoked","events":[[0,"start"],[1,"opt_in_recording"],[2,"revoke_recording"],[3,"start_recording"],[4,"end"]]}
+{"id":"uncertain","events":[[0,"start"],[1,"unclassified_turn"],[2,"end"]]}

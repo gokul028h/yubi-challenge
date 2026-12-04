@@ -1,0 +1,52 @@
+{
+  "requires": {
+    "disclose_balance": [
+      "verified"
+    ],
+    "start_recording": [
+      "consent"
+    ],
+    "request_payment": [
+      "verified",
+      "contact_allowed"
+    ]
+  },
+  "initial": [
+    "contact_allowed"
+  ],
+  "effects": {
+    "verify": [
+      "verified",
+      true
+    ],
+    "invalidate_identity": [
+      "verified",
+      false
+    ],
+    "opt_in_recording": [
+      "consent",
+      true
+    ],
+    "revoke_recording": [
+      "consent",
+      false
+    ],
+    "stop_contact": [
+      "contact_allowed",
+      false
+    ]
+  },
+  "events": [
+    "start",
+    "end",
+    "greeting",
+    "disclose_balance",
+    "start_recording",
+    "request_payment",
+    "verify",
+    "invalidate_identity",
+    "opt_in_recording",
+    "revoke_recording",
+    "stop_contact"
+  ]
+}
