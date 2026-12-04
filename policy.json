@@ -1,4 +1,5 @@
 {
+  "facts": ["verified", "consent", "contact_allowed"],
   "requires": {
     "disclose_balance": [
       "verified"
