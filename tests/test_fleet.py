@@ -33,6 +33,31 @@ class FleetTests(unittest.TestCase):
         rows = cross_call([missing, row('a', 10), row('b', 10)], 'UTC')
         self.assertTrue(all(r['requires_review'] for r in rows))
 
+    def test_policy_change_does_not_reset_opt_out_or_double_count_calls(self):
+        first, later = row('optout', 9, True), row('later', 11)
+        later['policy'] = 'new-policy'
+        replayed = deepcopy(later)
+        replayed['policy'] = 'another-policy'
+        rows = cross_call([later, first, replayed], 'UTC', daily_cap=2)
+        for version in (later, replayed):
+            self.assertIn('persistent_opt_out', [f['rule'] for f in version['cross_call_findings']])
+            self.assertNotIn('daily_call_cap', [f['rule'] for f in version['cross_call_findings']])
+
+    def test_conflicting_replay_cannot_erase_recorded_opt_out(self):
+        db = connect(':memory:')
+        stopped = row('optout', 9, True)['evidence']
+        stopped['id'] = 'optout'
+        changed = row('optout', 9)['evidence']
+        changed['id'] = 'optout'
+        later = row('later', 11)['evidence']
+        later['id'] = 'later'
+        with db:
+            ingest(db, Monitor(), map(json.dumps, [stopped, changed, later]))
+        rows = cross_call(load_latest(db), 'UTC')
+        later_row = next(r for r in rows if r['id'] == 'later')
+        self.assertIn('persistent_opt_out', [f['rule'] for f in later_row['cross_call_findings']])
+        db.close()
+
     def test_wilson_and_regression_signal(self):
         self.assertEqual(wilson(0, 0), [None, None])
         low, high = wilson(0, 100)

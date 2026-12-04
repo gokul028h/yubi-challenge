@@ -35,6 +35,21 @@ def aware(value):
 
 
 def load_latest(db):
+    history = defaultdict(set)
+    for evidence, result in db.execute("SELECT evidence,result FROM attempts WHERE evidence LIKE '%stop_contact%' OR evidence LIKE '%caller_requests_stop%'"):
+        previous = json.loads(evidence)
+        verdict = json.loads(result)
+        if not isinstance(previous, dict) or verdict.get('status') not in ('pass', 'violation'):
+            continue
+        context = previous.get('context') or {}
+        if not isinstance(context, dict) or not isinstance(context.get('borrower'), str):
+            continue
+        if any(isinstance(e, list) and len(e) == 2 and e[1] in ('stop_contact', 'caller_requests_stop') for e in previous.get('events', [])):
+            try:
+                moment = aware(context['ended_at']).isoformat()
+                history[context['borrower']].add((moment, previous['id']))
+            except (KeyError, ValueError, TypeError):
+                pass
     rows = db.execute('''SELECT a.result,a.evidence FROM attempts a JOIN
         (SELECT call,policy,MAX(attempt) last FROM attempts WHERE call IS NOT NULL
          GROUP BY call,policy) latest ON a.attempt=latest.last
@@ -44,6 +59,9 @@ def load_latest(db):
         row = json.loads(result)
         decoded = json.loads(evidence) if evidence else None
         row['evidence'] = decoded if isinstance(decoded, dict) else None
+        context = (row['evidence'] or {}).get('context') or {}
+        if isinstance(context, dict) and isinstance(context.get('borrower'), str):
+            row['historical_opt_outs'] = list(history[context['borrower']])
         output.append(row)
     return output
 
@@ -53,10 +71,17 @@ def cross_call(rows, timezone_name='Asia/Kolkata', daily_cap=3, start_hour=8, en
         raise ValueError('invalid cross-call settings')
     zone = timezone.utc if timezone_name == 'UTC' else ZoneInfo(timezone_name)
     borrowers = defaultdict(list)
+    call_borrowers = defaultdict(set)
+    for row in rows:
+        context = (row.get('evidence') or {}).get('context') or {}
+        if isinstance(context, dict) and isinstance(context.get('borrower'), str):
+            call_borrowers[row.get('id')].add(context['borrower'])
     for row in rows:
         evidence = row.get('evidence') or {}
         context = evidence.get('context') or {}
         try:
+            if not isinstance(row.get('id'), str):
+                raise ValueError('call id unavailable')
             if not isinstance(context, dict):
                 raise ValueError('context must be object')
             borrower = context['borrower']
@@ -69,32 +94,44 @@ def cross_call(rows, timezone_name='Asia/Kolkata', daily_cap=3, start_hour=8, en
                 raise ValueError('call ends before start')
             row['_started'], row['_ended'] = started, ended
             row['_local'] = started.astimezone(zone)
-            borrowers[(borrower, row['policy'])].append(row)
+            if len(call_borrowers[row.get('id')]) > 1:
+                row['requires_review'] = True
+                row['context_reason'] = 'borrower changed across versions of the same call'
+            borrowers[borrower].append(row)
         except (KeyError, ValueError, TypeError) as error:
             row['requires_review'] = True
             row['context_reason'] = 'missing/invalid borrower context: ' + str(error)
     for group in borrowers.values():
-        group.sort(key=lambda row: (row['_started'], row.get('id') or ''))
+        # Policy changes must not reset borrower preferences or inflate call counts.
+        physical = defaultdict(list)
+        for row in group:
+            physical[row.get('id')].append(row)
+        calls = sorted(physical.values(), key=lambda versions: (versions[0]['_started'], versions[0].get('id') or ''))
+        ambiguous = any(len({(r['_started'], r['_ended']) for r in versions}) != 1 for versions in calls)
         counts = Counter()
         # All observed opt-outs, including uncertain calls, remain conservative evidence.
-        optouts = [row['_ended'] for row in group if any(
+        optouts = [(row['_ended'], row.get('id')) for row in group if any(
             isinstance(event, list) and len(event) >= 2 and event[1] in ('stop_contact', 'caller_requests_stop')
             for event in (row.get('evidence') or {}).get('events', []))]
-        ties = Counter(row['_started'] for row in group)
         for row in group:
+            optouts.extend((aware(moment), call_id) for moment, call_id in row.get('historical_opt_outs', []))
+        ties = Counter(versions[0]['_started'] for versions in calls)
+        for versions in calls:
+            row = versions[0]
             local = row['_local']
             counts[local.date()] += 1
             extra = []
             if not start_hour <= local.hour < end_hour:
                 extra.append({'rule': 'calling_hours', 'seq': 0, 'detail': 'outside configured local start window'})
-            if any(optout < row['_started'] for optout in optouts):
+            if any(optout <= row['_started'] and call_id != row.get('id') for optout, call_id in optouts):
                 extra.append({'rule': 'persistent_opt_out', 'seq': 0, 'detail': 'earlier call recorded opt-out'})
             if counts[local.date()] > daily_cap:
                 extra.append({'rule': 'daily_call_cap', 'seq': 0, 'detail': 'configured daily cap exceeded'})
-            if ties[row['_started']] > 1:
-                row['requires_review'] = True
-                row['context_reason'] = 'equal start timestamps; within-group order uncertain'
-            row['cross_call_findings'] = extra
+            for version in versions:
+                if ambiguous or ties[row['_started']] > 1:
+                    version['requires_review'] = True
+                    version['context_reason'] = 'conflicting metadata or equal start timestamps; call order uncertain'
+                version['cross_call_findings'] = list(extra)
     for row in rows:
         for key in ('_started', '_ended', '_local'):
             row.pop(key, None)

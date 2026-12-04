@@ -133,6 +133,9 @@ class Monitor:
             if kind not in self.events:
                 raise IncompleteEvidence('unknown event at sequence ' + str(seq), session.findings)
             session.observe(kind)
-        digest = hashlib.sha256(canonical(ordered).encode()).hexdigest()
+        normalized = ordered
+        if 'context' in call or 'provenance' in call:
+            normalized = {'events': ordered, **{field: call[field] for field in ('context', 'provenance') if field in call}}
+        digest = hashlib.sha256(canonical(normalized).encode()).hexdigest()
         return key, digest, session.findings
 

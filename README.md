@@ -198,6 +198,11 @@ or conflicting context requires review. Optional `agent`, `campaign`, and `promp
 fields define fleet cohorts. Rows are re-sorted by event time each time the report
 is generated; late opt-out exports therefore amend the snapshot independent of
 arrival order. Equal timestamps require review.
+Borrower controls span verifier versions; the same physical call evaluated under
+two policies counts once toward a contact cap. Accepted historical opt-outs are
+retained even if a later conflicting replay omits them. Metadata/provenance edits
+are conflicting replays, not identical retries. Conflicting borrower assignments
+require review. Explicit preference reconciliation is outside this prototype.
 
 Example operational defaults allow starts from 08:00 inclusive to 19:00 exclusive,
 cap calls at three per borrower/local day, and flag starts after a previous call
@@ -214,6 +219,9 @@ hash-selected samples stratified by outcome. `--baseline 0.05` flags a cohort
 whose lower interval exceeds a 5% historical baseline. This is an exploratory
 regression signal; repeated monitoring and many cohorts need explicit false-alarm
 control before operational paging. Finding rates do not measure extraction accuracy.
+The static report scans retained history and materializes a snapshot in memory;
+its rendering throughput is not covered by verifier benchmarks. Large histories
+need paginated queries, streaming rendering and a separate analytics store.
 
 ## Repeated performance evaluation
 

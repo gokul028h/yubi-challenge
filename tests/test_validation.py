@@ -7,6 +7,14 @@ from src.audit import Monitor
 
 
 class ValidationTests(unittest.TestCase):
+    def test_event_count_boundaries(self):
+        monitor = Monitor()
+        for count in (2, 2048):
+            events = ['start'] + ['greeting']*(count-2) + ['end']
+            self.assertEqual(monitor.check({'id': 'bound', 'events': list(map(list, enumerate(events)))})[2], [])
+        with self.assertRaises(ValueError):
+            monitor.check({'id': 'bound', 'events': [[i, 'greeting'] for i in range(2049)]})
+
     def test_hostile_ids_rejected(self):
         monitor = Monitor()
         for key in (' a', 'a ', ' ' * 10000 + 'x', '\ud800', 'a\n', ''):

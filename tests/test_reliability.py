@@ -16,6 +16,16 @@ def wire(key, *actions):
 
 
 class ReliabilityTests(unittest.TestCase):
+    def test_context_edits_are_conflicting_replays(self):
+        db = connect(':memory:')
+        first = json.loads(wire('context'))
+        first['context'] = {'borrower': 'original'}
+        changed = dict(first, context={'borrower': 'changed'})
+        with db:
+            results = ingest(db, Monitor(), map(json.dumps, [first, changed]))
+        self.assertEqual(results[1]['status'], 'review')
+        db.close()
+
     def test_review_identity_and_conflicts_are_durable(self):
         db = connect(':memory:')
         with db:

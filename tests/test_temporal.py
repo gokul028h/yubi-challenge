@@ -16,6 +16,7 @@ class TemporalTests(unittest.TestCase):
     def test_dropped_call_waiver_and_late_drop(self):
         self.assertEqual(findings('start', 'drop'), [])
         self.assertTrue(findings('start', 'greeting', 'smalltalk', 'drop'))
+        self.assertEqual(findings('start', 'ai_disclosure', 'transfer'), [])
 
     def test_third_party_invalidates_identity_and_prohibitions(self):
         result = findings('start', 'ai_disclosure', 'recording_notice', 'verify',
@@ -45,6 +46,12 @@ class TemporalTests(unittest.TestCase):
                   'start_recording', 'revoke_recording')
         self.assertEqual(findings(*prefix, 'stop_recording', 'end'), [])
         self.assertIn('stop_recording_after_revocation', [f.get('rule') for f in findings(*prefix, 'greeting', 'end')])
+        self.assertEqual(findings('start', 'ai_disclosure', 'recording_notice', 'revoke_recording', 'end'), [])
+
+    def test_payment_count_limit(self):
+        result = findings('start', 'ai_disclosure', 'recording_notice', 'verify',
+                          'request_payment', 'request_payment', 'request_payment', 'end')
+        self.assertEqual([f['rule'] for f in result], ['limit:request_payment'])
 
     def test_response_monitor_against_independent_bounded_oracle(self):
         policy = Monitor().policy
