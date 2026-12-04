@@ -8,6 +8,7 @@ COPY src/ src/
 COPY tests/ tests/
 COPY examples/ examples/
 COPY policies/ policies/
+COPY data/ data/
 COPY policy.json run.py bench.py pyproject.toml ./
 # Fail the build if invariant or CLI regression tests fail.
 RUN python -m unittest discover -s tests -v \

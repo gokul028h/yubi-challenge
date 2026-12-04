@@ -8,6 +8,8 @@
 !examples/*.jsonl
 !policies/
 !policies/*.json
+!data/
+!data/**
 !policy.json
 !run.py
 !bench.py

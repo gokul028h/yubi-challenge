@@ -142,6 +142,35 @@ The policy version covers normalized source files as well as policy configuratio
 
 ## Change a rule live
 
+## Transcript baseline and measured uncertainty
+
+`src.extract` maps English transcript turns to candidate events with source-turn
+provenance. Unrecognized or low-score text becomes unknown and causes review.
+Scores describe regex match strength; they are **not calibrated probabilities**.
+Verification can only come from an authenticated identity-service observation,
+never from agent/caller speech or a model's self-reported confidence. The
+`CandidateExtractor` protocol permits optional model adapters; no external model
+is configured or called. Service authentication is an upstream trust contract,
+not cryptographic verification implemented by this demo.
+
+```sh
+python -m src.extract examples/transcripts.jsonl | python run.py - --policy policies/servicing.json
+docker run --rm --entrypoint python ghcr.io/gokul028h/yubi-challenge:latest -m src.evaluate
+```
+
+The evaluator uses 75 authored synthetic utterances and eight call stories, with
+per-event precision/recall, abstention counts, end-to-end confusion and Wilson
+intervals. This is a challenge set authored alongside the implementation, not
+independent held-out data or real audio. The narrow baseline intentionally misses
+paraphrases. No model was tuned to conceal these errors. In the initial run,
+six unsafe stories yielded four violations and two reviews; two safe stories
+yielded one pass and one review. Zero unsafe passes in six examples still has a
+95% Wilson upper bound of roughly **39%**. This is insufficient evidence for
+production semantic accuracy. ASR errors, multilingual speech, contextual intent,
+speaker authentication and calibrated confidence require separate evaluation.
+
+## Change a rule live
+
 Add `contact_allowed` to the prerequisites for `disclose_balance` in policy.json. Replay a trace with start, verify, stop_contact, disclose_balance, end. The original policy passes it. The modified policy flags position 3. Replay into the same database to see the separate policy versions. Restore the file after the demonstration.
 
 ## Submission
