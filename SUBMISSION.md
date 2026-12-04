@@ -2,8 +2,9 @@
 
 Candidate Name: Gokul Raj P  
 Institution & Roll Identifier: Vellore Institute of Technology | 23BCE0999  
-GitHub Repository Link: [Accessible repository URL]  
-Target Commit Hash: [Supply frozen SHA with coordinator submission]
+GitHub Repository Link: (https://github.com/gokul028h/yubi-challenge)
+Target Commit Hash: 4a58f75
+ 
 
 ## 1. Problem definition
 
